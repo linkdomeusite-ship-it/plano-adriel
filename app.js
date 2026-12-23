@@ -80,7 +80,7 @@ function beep() {
 }
 
 /* ---------- perfil, preferências e plano (editável) ---------- */
-const prefs = () => Object.assign({ sound: true, autoRest: true, bgSound: true, theme: D.themeDefault || 'auto' }, get('prefs', {}));
+const prefs = () => Object.assign({ sound: true, autoRest: true, theme: D.themeDefault || 'auto' }, get('prefs', {}));
 const applyTheme = () => { document.documentElement.dataset.theme = prefs().theme; };
 applyTheme();
 const pinfo = () => Object.assign({}, D.profile || {}, get('pinfo', {}));
@@ -164,7 +164,6 @@ function openProfile() {
       <div class="row"><span class="grow mute">Peso atual</span><b>${lastW ? nf(lastW.v) + ' kg' : '—'}</b></div></div>
     <h2>Preferências</h2><div class="card list">
       <label class="row"><span class="grow">Som no fim do descanso</span><input type="checkbox" class="sw-t" id="pfSound"${pr.sound ? ' checked' : ''}></label>
-      <label class="row"><span class="grow">Bipe do descanso com o app fechado ou a tela bloqueada<small class="mute" style="display:block;font-weight:500">Ligado: o bipe toca fora do app, mas pausa a música de outros apps durante o descanso. Desligado: sua música não para, e o bipe toca só com o app aberto.</small></span><input type="checkbox" class="sw-t" id="pfBg"${pr.bgSound ? ' checked' : ''}></label>
       <label class="row"><span class="grow">Descanso automático após cada série</span><input type="checkbox" class="sw-t" id="pfAuto"${pr.autoRest ? ' checked' : ''}></label>
       <div class="row"><span class="grow">Tema</span><select class="fi" id="pfTheme">${[['light', 'Claro'], ['dark', 'Escuro'], ['auto', 'Automático (igual ao celular)']].map(t => `<option value="${t[0]}"${pr.theme === t[0] ? ' selected' : ''}>${t[1]}</option>`).join('')}</select></div></div>
     <h2>Lembretes</h2><div class="card list">
@@ -189,7 +188,6 @@ function openProfile() {
   $('#rmIcs').onclick = exportIcs;
   $('#pHxE').onclick = exportHistory; $('#pHxI').onchange = e => { if (e.target.files[0]) importHistory(e.target.files[0]); e.target.value = ''; };
   $('#pfSound').onchange = e => { set('prefs', Object.assign(prefs(), { sound: e.target.checked })); };
-  $('#pfBg').onchange = e => { set('prefs', Object.assign(prefs(), { bgSound: e.target.checked })); bgSync(); };
   $('#pfAuto').onchange = e => { set('prefs', Object.assign(prefs(), { autoRest: e.target.checked })); };
 }
 function bindAvatar() { const b = $('#avBtn'); if (b) b.onclick = () => { haptic(); openProfile(); }; }
@@ -408,34 +406,10 @@ const rest = {
   toggle() { const s = this.st; if (!s) return; if (s.paused) { s.end = Date.now() + s.left; s.paused = false; } else { s.left = Math.max(0, s.end - Date.now()); s.paused = true; } this.save(); haptic(); ui(); },
   restart() { const s = this.st; if (!s) return; s.end = Date.now() + s.total; s.left = s.total; s.paused = false; this.save(); haptic(); ui(); },
   add(ms) { const s = this.st; if (!s) return; if (s.paused) s.left = Math.max(1000, s.left + ms); else s.end = Math.max(Date.now() + 1000, s.end + ms); s.total = Math.max(1000, s.total + ms); this.save(); haptic(); ui(); },
-  stop(done) { if (!this.st) return; this.st = null; set('rest', null); if (done) { if (!bgA.end || Math.abs(bgA.end - Date.now()) > 3000) beep(); haptic(200); } ui(); }
+  stop(done) { if (!this.st) return; this.st = null; set('rest', null); if (done) { beep(); haptic(200); } ui(); }
 };
-/* Som do fim do descanso em segundo plano: um áudio contínuo (silêncio + bipe) que o celular
-   continua tocando com o app minimizado ou a tela bloqueada. Sem servidor, sem notificação push. */
-const bgA = { el: null, end: 0, url: null };
-function restWav(sec) {
-  const R = 8000, tones = [[1760, .22], [0, .08], [1760, .22], [0, .08], [1760, .22], [0, .16], [2093, .22], [0, .08], [2093, .22], [0, .08], [2093, .4]], n = Math.round(sec * R), tl = tones.reduce((a, t) => a + Math.round(t[1] * R), 0);
-  const buf = new Uint8Array(44 + n + tl), dv = new DataView(buf.buffer), w = (o, t) => [...t].forEach((c, i) => buf[o + i] = c.charCodeAt(0));
-  w(0, 'RIFF'); dv.setUint32(4, 36 + n + tl, true); w(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
-  dv.setUint32(24, R, true); dv.setUint32(28, R, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, 'data'); dv.setUint32(40, n + tl, true);
-  buf.fill(128, 44, 44 + n); let p = 44 + n;
-  tones.forEach(([f, d]) => { const m = Math.round(d * R); for (let i = 0; i < m; i++) buf[p++] = f ? 128 + Math.round(127 * Math.max(-1, Math.min(1, 2.5 * Math.sin(2 * Math.PI * f * i / R))) * Math.min(1, i / 40, (m - i) / 40)) : 128; });
-  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
-}
-function bgSync() {
-  try { if (navigator.audioSession) navigator.audioSession.type = prefs().bgSound ? 'playback' : 'ambient'; } catch (e) {}
-  const s = rest.st, on = s && !s.paused && prefs().sound && prefs().bgSound;
-  if (!on) { if (bgA.el) bgA.el.pause(); bgA.end = 0; return; }
-  if (Math.abs(bgA.end - s.end) < 400) return;
-  const sec = Math.max(0, (s.end - Date.now()) / 1000);
-  try {
-    if (!bgA.el) { bgA.el = new Audio(); bgA.el.setAttribute('playsinline', ''); bgA.el.preload = 'auto'; }
-    if (bgA.url) URL.revokeObjectURL(bgA.url);
-    bgA.url = restWav(sec); bgA.el.src = bgA.url; bgA.end = s.end;
-    if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: 'Descanso: ' + fmtRest(Math.round(sec)), artist: D.appName, artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
-    bgA.el.play().catch(() => { bgA.end = 0; });
-  } catch (e) { bgA.end = 0; }
-}
+/* O som nunca pausa a música de outros apps (sessão de áudio "ambient", iOS 17+). */
+function bgSync() { try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {} }
 rest.load();
 function restBlock(inPlayer) {
   const s = rest.st; if (!s) return '';
@@ -1038,5 +1012,15 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) retur
 setInterval(() => { const m = new Date().getMinutes(); if (m !== lastMin) { lastMin = m; if (tab === 'hoje' && !$('#sheet').classList.contains('on') && !$('#player').classList.contains('on') && !document.activeElement.matches('input,textarea,select')) rHoje(); } }, 15000);
 
 go('hoje');
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+/* Atualização automática: confere versão nova ao abrir e ao voltar para o app; quando chega, recarrega sozinho. */
+if ('serviceWorker' in navigator) window.addEventListener('load', () => {
+  const had = !!navigator.serviceWorker.controller; let reloading = false;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    const chk = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') chk(); });
+    setInterval(chk, 30 * 60 * 1000);
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || reloading) return; reloading = true; try { sessionStorage.setItem('updated', '1'); } catch (e) {} location.reload(); });
+});
+try { if (sessionStorage.getItem('updated')) { sessionStorage.removeItem('updated'); setTimeout(() => toast('App atualizado para a versão ' + (D.version || '')), 600); } } catch (e) {}
 })();

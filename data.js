@@ -17,7 +17,7 @@ window.APP_DATA={
   "smith"
  ],
  "maxLevel": 2,
- "version": "4.2",
+ "version": "4.3",
  "subtitle": "Segunda a quinta · foco em condicionamento",
  "dietGoal": "Objetivo: definir",
  "water": {
