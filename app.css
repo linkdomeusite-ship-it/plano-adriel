@@ -555,3 +555,17 @@ details.how.sm summary{font-size:13px;font-weight:700;color:var(--acc);padding:6
 .fseg button{font-size:12px;padding:0 2px}
 .pdemo i.f{position:absolute;inset:0;background-repeat:no-repeat;background-color:#fff}.pdemo i.f.b{animation:xf 3.2s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.pdemo i.f.b{animation:none;opacity:0}}
+
+/* abertura */
+#intro{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--hero);color:#fff;text-align:center;padding:24px;transition:opacity .45s ease,transform .45s ease}
+#intro.out{opacity:0;transform:scale(1.04);pointer-events:none}
+#intro .in-logo{width:96px;height:96px;border-radius:26px;box-shadow:0 14px 40px -10px rgba(0,0,0,.35);animation:inPop .7s cubic-bezier(.2,1.4,.4,1) both}
+#intro .in-name{font-size:30px;font-weight:800;letter-spacing:-.02em;margin-top:18px;animation:inUp .5s .35s ease both}
+#intro .in-hi{font-size:19px;font-weight:700;margin-top:22px;opacity:.95;animation:inUp .5s .7s ease both}
+#intro .in-tag{font-size:14.5px;line-height:1.45;max-width:260px;margin:6px auto 0;opacity:.85;animation:inUp .5s .9s ease both}
+#intro .in-bar{position:absolute;bottom:calc(48px + env(safe-area-inset-bottom));width:120px;height:4px;border-radius:9px;background:rgba(255,255,255,.3);overflow:hidden}
+#intro .in-bar i{display:block;height:100%;background:#fff;border-radius:9px;animation:inLoad 2s .2s ease-in-out both}
+@keyframes inPop{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}
+@keyframes inUp{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}
+@keyframes inLoad{0%{width:0}100%{width:100%}}
+@media (prefers-reduced-motion:reduce){#intro *{animation:none!important}}

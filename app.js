@@ -1012,6 +1012,18 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) retur
 setInterval(() => { const m = new Date().getMinutes(); if (m !== lastMin) { lastMin = m; if (tab === 'hoje' && !$('#sheet').classList.contains('on') && !$('#player').classList.contains('on') && !document.activeElement.matches('input,textarea,select')) rHoje(); } }, 15000);
 
 go('hoje');
+
+/* ================= ABERTURA (uma vez por abertura do app; toque para pular) ================= */
+(function intro() {
+  try { if (navigator.webdriver || sessionStorage.getItem('intro')) return; sessionStorage.setItem('intro', '1'); } catch (e) { return; }
+  const h = new Date().getHours(), oi = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  const el = document.createElement('div'); el.id = 'intro';
+  el.innerHTML = `<div class="in-c"><img class="in-logo" src="icons/icon-192.png" alt=""><div class="in-name">${D.appName}</div>
+    <div class="in-hi">${oi}, ${D.hello}</div><div class="in-tag">Seu treino, sua alimentação e sua rotina em um só lugar.</div></div><div class="in-bar"><i></i></div>`;
+  document.body.appendChild(el);
+  let done = false; const end = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 450); };
+  el.onclick = end; setTimeout(end, matchMedia('(prefers-reduced-motion: reduce)').matches ? 900 : 2300);
+})();
 /* Atualização automática: confere versão nova ao abrir e ao voltar para o app; quando chega, recarrega sozinho. */
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   const had = !!navigator.serviceWorker.controller; let reloading = false;
