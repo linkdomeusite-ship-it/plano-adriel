@@ -1021,8 +1021,8 @@ go('hoje');
   el.innerHTML = `<div class="in-c"><img class="in-logo" src="icons/icon-192.png" alt=""><div class="in-name">${D.appName}</div>
     <div class="in-hi">${oi}, ${D.hello}</div><div class="in-tag">Seu treino, sua alimentação e sua rotina em um só lugar.</div></div><div class="in-bar"><i></i></div>`;
   document.body.appendChild(el);
-  let done = false; const end = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => el.remove(), 450); };
-  el.onclick = end; setTimeout(end, matchMedia('(prefers-reduced-motion: reduce)').matches ? 900 : 2300);
+  let done = false; const end = () => { if (done) return; done = true; el.classList.add('boom'); setTimeout(() => el.remove(), 750); };
+  el.onclick = end; setTimeout(end, matchMedia('(prefers-reduced-motion: reduce)').matches ? 900 : 2000);
 })();
 /* Atualização automática: confere versão nova ao abrir e ao voltar para o app; quando chega, recarrega sozinho. */
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {

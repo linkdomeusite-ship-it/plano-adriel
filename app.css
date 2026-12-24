@@ -569,3 +569,11 @@ details.how.sm summary{font-size:13px;font-weight:700;color:var(--acc);padding:6
 @keyframes inUp{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}
 @keyframes inLoad{0%{width:0}100%{width:100%}}
 @media (prefers-reduced-motion:reduce){#intro *{animation:none!important}}
+
+/* abertura: o ícone cresce e "explode" para abrir o app */
+#intro.boom{animation:inFade .45s .2s ease forwards;pointer-events:none}
+#intro.boom .in-name,#intro.boom .in-hi,#intro.boom .in-tag,#intro.boom .in-bar{animation:inGone .2s ease forwards}
+#intro.boom .in-logo{animation:inBoom .7s cubic-bezier(.55,0,.75,.2) forwards}
+@keyframes inBoom{0%{opacity:1;transform:scale(1)}25%{opacity:1;transform:scale(.88)}100%{opacity:0;transform:scale(22)}}
+@keyframes inGone{to{opacity:0;transform:scale(.96)}}
+@keyframes inFade{to{opacity:0}}
